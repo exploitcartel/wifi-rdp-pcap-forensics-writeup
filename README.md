@@ -13,8 +13,6 @@
 
 ---
 
-> Answers are masked as `[REDACTED]` in the text and blacked out in the screenshots.
-
 ## `$ whoami`
 
 Write-up of a network forensics lab. The lab provides a single capture, `VanSpy.pcapng` (about 12.4 MB), taken from a WiFi interface in **monitor mode**. In the story, an attacker cracked a weak intern password to get a foothold on `INTERN-PC`, planted a backdoor, and opportunistically captured WiFi traffic on the office network.
@@ -32,10 +30,10 @@ Five answers had to be extracted from the capture:
 | # | Question | Answer |
 |---|----------|--------|
 | 1 | WiFi network name | `FreeWifiBFC` |
-| 2 | WiFi password | `[REDACTED]` (a short, guessable holiday word) |
+| 2 | WiFi password | `Christmas` |
 | 3 | Suspicious extraction tool | `mimikatz` |
-| 4 | Case number | `[REDACTED]` |
-| 5 | `yetikey1.txt` content | `[REDACTED]` (68 characters, pasted three times through the RDP clipboard) |
+| 4 | Case number | `31337-0` |
+| 5 | `yetikey1.txt` content | `1-1f9548f131522e85ea30e801dfd9b1a4e526003f9e83301faad85e6154ef2834` |
 
 ## 📑 Table of contents
 
@@ -86,7 +84,7 @@ MIC_check = HMAC-SHA1(KCK, EAPOL_msg2_with_MIC_zeroed)[0:16] == captured MIC
 
 Instead of blindly trying a large wordlist, the candidate list was built from the lab's holiday theme plus a few common weak-password patterns. The passphrase was found almost immediately.
 
-**WiFi password: `[REDACTED]`**
+**WiFi password: `Christmas`**
 
 ![Handshake and crack](images/02-wpa-handshake-crack.png)
 
@@ -146,15 +144,15 @@ Result: **100% of the RDP/TLS session decrypted** (5,623 of 5,623 client-to-serv
 Inside the decrypted RDP stream, Windows clipboard redirection (**CLIPRDR**) carries copied text as UTF-16LE. Searching for that pattern:
 
 ```bash
-grep -a UTF16 s2c_decrypted.bin | grep -iE 'case|key'
+grep -a UTF16 s2c_decrypted.bin | grep -iE 'case|yeti|mcskidy'
 ```
 
 surfaced everything the lab was after:
 
-- A short clipboard copy of exactly 7 characters, the case number `[REDACTED]`, pasted around the email content.
+- A short clipboard copy of exactly 7 characters, the case number `31337-0`, pasted around the email content.
 - An email body, pasted from a local `secret.txt.txt` with `Set-Clipboard -value (Get-Content .\Desktop\secret.txt.txt)` (seen earlier in the client-to-server PowerShell history), thanking someone for looking into the case, with a browser tab open on `mail.google.com`.
 - A CLIPRDR file-list and RDPDR file-read referencing `yetikey1.txt`.
-- The same 68-character string pasted **three times, byte-for-byte identical**: the actual content of `yetikey1.txt` (`[REDACTED]`).
+- The same 68-character string pasted **three times, byte-for-byte identical**: the actual content of `yetikey1.txt` (`1-1f9548f131522e85ea30e801dfd9b1a4e526003f9e83301faad85e6154ef2834`).
 
 ![Clipboard findings](images/06-clipboard-findings.png)
 
